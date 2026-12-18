@@ -1,0 +1,19 @@
+{
+ "text": "2026",
+ "photos": [
+  "/storage/emulated/0/Download/myreel/clips/IMG-20261216-WA0005.jpg",
+  "..."
+ ],
+ "exclude": [
+  "IMG-20261216-WA0008.jpg"
+ ],
+ "out_dir": "title",
+ "frames": 230,
+ "fps": 30,
+ "bar_start": 0.26,
+ "bar": 1.845,
+ "sub": 0.2306,
+ "cols": 2,
+ "rows": 4,
+ "font": "/system/fonts/DroidSans-Bold.ttf"
+}

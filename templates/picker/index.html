@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Recap clip picker</title>
+<meta name="claude:search" content="A picker for the clips and photos of a 30-second year-recap montage video. Each video plays as a short flipbook and each photo shows as a thumbnail, with the times it appears in the current edit. Tap to keep or drop each one, then copy the list back to chat. Like a contact sheet or media library with include and exclude toggles.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f1ea,#111014);--card:light-dark(#fff,#1c1b21);--ink:light-dark(#18161c,#f2efe8);--mute:light-dark(#6b6670,#9d98a3);--acc:#ff6a3d;--keep:#1fae6e;--drop:#d93b3b;--line:light-dark(#e2ddd3,#2c2a33)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Space Grotesk",system-ui,sans-serif;line-height:1.05;margin:0}
+button{font:inherit;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:#16141b;color:#f2efe8;padding:28px 16px 22px}
+.wrap{max-width:1240px;margin:0 auto}
+header h1{font-size:clamp(32px,7vw,48px)}
+header h1 b{color:var(--acc)}
+header p{margin:10px 0 0;color:#bdb8c4;max-width:62ch}
+.stats{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:18px;font-family:"Space Grotesk",sans-serif}
+.stats div{font-size:15px;color:#bdb8c4}.stats strong{display:block;font-size:30px;color:#fff}
+.stats .k strong{color:#4ee39c}.stats .s strong{color:#ffc93d}.stats .d strong{color:#ff7b7b}
+</style>
+<header><div class="wrap">
+<h1>Pick the clips for <b>your recap</b></h1>
+<p>Tap a card to switch it: <strong>Keep</strong> → <strong>★ Must use</strong> → <strong>Drop</strong>. Must-use clips get the big shots and longer holds. When you're done, press <strong>Copy my choices</strong> and paste the list into the chat. Videos play as a short flipbook of 7 frames.</p>
+<div class="stats"><div class="s"><strong id="ns">0</strong>must use</div><div class="k"><strong id="nk">0</strong>keep</div><div class="d"><strong id="nd">0</strong>drop</div><div><strong id="nv">0</strong>videos</div><div><strong id="ni">0</strong>photos</div></div>
+</div></header>
+
+<style>
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 16px}
+.bar .wrap{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:15px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#copy{margin-left:auto;min-height:44px;padding:0 18px;border-radius:22px;border:0;background:var(--acc);color:#1a0d07;font-weight:600}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+</style>
+<div class="bar"><div class="wrap">
+<div class="seg" id="filters">
+<button data-f="all" aria-pressed="true">All</button>
+<button data-f="new" aria-pressed="false">New</button>
+<button data-f="V" aria-pressed="false">Videos</button>
+<button data-f="I" aria-pressed="false">Photos</button>
+<button data-f="star" aria-pressed="false">Must use</button>
+<button data-f="drop" aria-pressed="false">Dropped</button>
+</div>
+<button id="copy">Copy my choices</button>
+</div></div>
+
+<style>
+.note{max-width:1240px;margin:18px auto 0;padding:0 16px}
+.note div{background:light-dark(#fff2ec,#2a1a14);border-left:4px solid var(--acc);padding:12px 14px;border-radius:6px}
+#out{display:none;max-width:1240px;margin:14px auto 0;padding:0 16px}
+#out textarea{width:100%;min-height:96px;font:15px/1.4 ui-monospace,monospace;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+#out p{margin:0 0 6px;font-size:14px;color:var(--mute)}
+</style>
+<div class="note"><div id="notetxt">New clips are at the top. Times show where each item is in the current edit.</div></div>
+<div id="out"><p id="outmsg">Copied. Paste it into the chat. If copying was blocked, select the text below.</p><textarea id="outtxt" readonly></textarea></div>
+
+<style>
+main{max-width:1240px;margin:0 auto;padding:18px 16px 60px}
+main h2{font-size:28px;margin:22px 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.c{position:relative;background:var(--card);border:2px solid transparent;border-radius:12px;overflow:hidden;padding:0;text-align:left;color:var(--ink);display:flex;flex-direction:column}
+.c .ph{aspect-ratio:9/16;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.c img{width:100%;height:100%;object-fit:contain;display:block}
+.c .fb{width:100%;height:100%;background-size:700% 100%;background-repeat:no-repeat;background-position:50% 0}
+.c .tx{padding:8px 10px 10px;display:flex;flex-direction:column;gap:3px}
+.c .id{font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:15px;display:flex;justify-content:space-between;gap:6px}
+.c .id span{color:var(--mute);font-weight:500;font-size:13px}
+.c .ds{font-size:14px;line-height:1.3}
+.c .at{font-size:13px;color:var(--mute)}
+.c .nw{position:absolute;top:8px;right:8px;padding:3px 9px;border-radius:12px;font-size:13px;font-weight:600;background:var(--acc);color:#1a0d07}
+.c .tag{position:absolute;top:8px;left:8px;padding:3px 9px;border-radius:12px;font-size:13px;font-weight:600;background:var(--keep);color:#fff}
+.c.off{border-color:var(--drop)}
+.c.off .ph{opacity:.35}
+.c.off .tag{background:var(--drop)}
+.c.star{border-color:#ffc93d}
+.c.star .tag{background:#ffc93d;color:#2a1d00}
+.c.hide{display:none}
+</style>
+<main>
+<h2 id="hn">New clips</h2>
+<div class="grid" id="gn"></div>
+<h2 id="hv">Videos</h2>
+<div class="grid" id="gv"></div>
+<h2 id="hi">Photos</h2>
+<div class="grid" id="gi"></div>
+</main>
+
+<script src="data.js"></script>
+<script>
+{
+const {NV=[],V=[],I=[],U={},START={}}=window.PICK||{};
+let st=Object.assign({},START);
+try{const o=JSON.parse(localStorage.getItem("recapPick")||"null");if(o)st=o}catch(e){}
+const save=()=>{try{localStorage.setItem("recapPick",JSON.stringify(st))}catch(e){}};
+const S=k=>st[k]||"keep";const LBL={keep:"Keep",star:"★ Must use",drop:"Drop"};const NEXT={keep:"star",star:"drop",drop:"keep"};
+const at=k=>{const u=U[k];const t=k[0]=="I"?" · in the title":"";if(NV.some(v=>"V"+v[0]==k))return "New. Not in the video yet";return u?"In video: "+u.join(", ")+t:(k[0]=="I"?"Only in the title":"Not in the video now")};
+const cls=k=>S(k)=="drop"?" off":S(k)=="star"?" star":"";
+const card=(k,img,desc,extra)=>`<button class="c${cls(k)}" data-k="${k}" aria-label="${k}: ${LBL[S(k)]}"><div class="ph">${k[0]=="V"?`<div class="fb" role="img" aria-label="${desc}" style="background-image:url(${img})"></div>`:`<img src="${img}" alt="${desc}" loading="lazy">`}</div><span class="tag">${LBL[S(k)]}</span>${NV.some(v=>"V"+v[0]==k)?`<span class="nw">New</span>`:""}<div class="tx"><div class="id">${k}<span>${extra}</span></div><div class="ds">${desc}</div><div class="at">${at(k)}</div></div></button>`;
+document.getElementById("gn").innerHTML=NV.map(([n,d,s])=>card("V"+n,`m/V${n}.jpg`,d,s+" s")).join("");
+document.getElementById("gv").innerHTML=V.map(([n,d,s])=>card("V"+n,`m/V${n}.jpg`,d,s+" s")).join("");
+document.getElementById("gi").innerHTML=I.map(([n,d])=>card("I"+n,`m/I${n}.jpg`,d,"photo")).join("");
+const ORD=[...NV.map(v=>"V"+v[0]),...V.map(v=>"V"+v[0]),...I.map(i=>"I"+i[0])];
+const count=()=>{const n=t=>ORD.filter(k=>S(k)==t).length;document.getElementById("ns").textContent=n("star");document.getElementById("nk").textContent=n("keep");document.getElementById("nd").textContent=n("drop")};
+document.getElementById("nv").textContent=NV.length+V.length;document.getElementById("ni").textContent=I.length;
+count();
+let filt="all";
+const isN=k=>NV.some(v=>"V"+v[0]==k);const apply=()=>{let sn=0,sv=0,si=0;document.querySelectorAll(".c").forEach(c=>{const k=c.dataset.k;const show=filt=="all"||(filt=="new"&&isN(k))||(filt=="V"&&k[0]=="V")||(filt=="I"&&k[0]=="I")||filt==S(k);c.classList.toggle("hide",!show);if(show){isN(k)?sn++:k[0]=="V"?sv++:si++}});document.getElementById("hn").style.display=sn?"":"none";document.getElementById("hv").style.display=sv?"":"none";document.getElementById("hi").style.display=si?"":"none"};
+document.querySelector("main").addEventListener("click",e=>{const c=e.target.closest(".c");if(!c)return;const k=c.dataset.k;st[k]=NEXT[S(k)];const v=S(k);c.classList.toggle("off",v=="drop");c.classList.toggle("star",v=="star");c.setAttribute("aria-label",k+": "+LBL[v]);c.querySelector(".tag").textContent=LBL[v];c.querySelector(".at").textContent=at(k);save();count();if(!["all","V","I","new"].includes(filt))apply()});
+document.getElementById("filters").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;filt=b.dataset.f;document.querySelectorAll("#filters button").forEach(x=>x.setAttribute("aria-pressed",x===b));apply()});
+document.getElementById("copy").addEventListener("click",async()=>{const g=t=>ORD.filter(k=>S(k)==t);const m=g("star"),d=g("drop"),kp=g("keep");const txt=[m.length?"Must use: "+m.join(", "):"",d.length?"Drop: "+d.join(", "):"","Keep: all the other "+kp.length].filter(Boolean).join("\n");const box=document.getElementById("out");box.style.display="block";document.getElementById("outtxt").value=txt;try{await navigator.clipboard.writeText(txt);document.getElementById("outmsg").textContent="Copied. Paste it into the chat."}catch(e){document.getElementById("outmsg").textContent="Copying was blocked here. Select the text below and copy it."}});
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+if(!reduce){const vis=new Set();const io=new IntersectionObserver(es=>es.forEach(en=>{en.isIntersecting?vis.add(en.target):vis.delete(en.target)}));document.querySelectorAll('#gv .c,#gn .c').forEach(c=>io.observe(c));let f=0;setInterval(()=>{f=(f+1)%7;vis.forEach(c=>{c.querySelector(".fb").style.backgroundPosition=(f/6*100)+"% 0"})},380)}
+}
+</script>
+</body>
+</html>
